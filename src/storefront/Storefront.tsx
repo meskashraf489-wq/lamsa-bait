@@ -39,7 +39,7 @@ import { waLink, money } from "../lib/format";
 import { loadCart, saveCart } from "../lib/cart";
 import { loadFavorites, saveFavorites } from "../lib/favs";
 import { Toast, useToast } from "../lib/toast";
-import type { CartLine, CreatedOrder, Product, StoreData } from "../lib/types";
+import type { CartLine, CreatedOrder, CustomerProfile, Product, StoreData } from "../lib/types";
 import CartDrawer from "./CartDrawer";
 import FavoritesDrawer from "./FavoritesDrawer";
 
@@ -98,6 +98,7 @@ export default function Storefront() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("الكل");
   const [heroSlide, setHeroSlide] = useState(0);
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -125,6 +126,8 @@ export default function Storefront() {
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, [reload]);
+
+  useEffect(() => { api.customerSession().then(setCustomer).catch(() => setCustomer(null)); }, []);
 
   useEffect(() => {
     if (data) saveCart(cart);
@@ -331,7 +334,7 @@ export default function Storefront() {
               <Heart size={20} />
               {favIds.length > 0 && <span className="cart-count">{favIds.length}</span>}
             </button>
-            <a className="icon-button" href="#/admin" aria-label="لوحة التحكم" title="لوحة التحكم">
+            <a className="icon-button" href="#/account" aria-label="حسابي" title="حسابي">
               <UserRound size={20} />
             </a>
             <button
@@ -697,6 +700,7 @@ export default function Storefront() {
           onQty={setQty}
           onRemove={removeLine}
           onOrdered={ordered}
+          customer={customer}
         />
       )}
       <FavoritesDrawer

@@ -2817,3 +2817,25 @@ h3 {
     gap: 24px;
   }
 }
+/* Customer account */
+.account-page {
+  min-height: 100vh;
+  padding: 32px 18px 64px;
+  color: var(--ink, #21170f);
+  background: radial-gradient(ellipse at 50% 0%, rgba(217, 167, 98, .2), transparent 42%), #fbf7f1;
+}
+.account-back { display: flex; align-items: center; gap: 7px; width: fit-content; max-width: 920px; margin: 0 auto 20px; color: #674a2d; text-decoration: none; }
+.account-card { width: min(100%, 520px); margin: 0 auto; padding: clamp(24px, 5vw, 42px); border: 1px solid #eadcc9; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 22px 70px rgba(63, 42, 20, .1); }
+.account-brand { display: inline-flex; margin-bottom: 22px; text-decoration: none; }
+.account-card h1 { margin: 0 0 8px; font-size: clamp(1.55rem, 5vw, 2rem); }
+.account-card > .muted { margin: 0 0 24px; }
+.account-form { display: grid; gap: 15px; }
+.account-form .field { margin: 0; }
+.account-form textarea { min-height: 92px; }
+.account-switch { display: block; margin: 20px auto 0; padding: 8px; border: 0; background: none; color: #8c5b24; cursor: pointer; font: inherit; font-size: .92rem; }
+.account-notice { padding: 11px 13px; border: 1px solid #b9dfc3; border-radius: 10px; background: #effaf1; color: #28643a; }
+.account-orders { margin-top: 30px; padding-top: 22px; border-top: 1px solid #eee3d6; }
+.account-orders h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 1.1rem; }
+.account-order { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 13px 0; border-bottom: 1px solid #f0e9df; font-size: .9rem; }
+.account-logout { margin-top: 20px; }
+@media (max-width: 520px) { .account-page { padding: 18px 12px 36px; } .account-card { border-radius: 18px; } .account-order { grid-template-columns: 1fr auto; } .account-order b { grid-column: 2; } }

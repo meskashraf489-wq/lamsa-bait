@@ -2,6 +2,7 @@ import type {
   AdminOrder,
   CheckoutInput,
   CreatedOrder,
+  CustomerProfile,
   Expense,
   OrderStatus,
   Product,
@@ -103,6 +104,10 @@ function validateText(value: string, min: number, max: number) {
   return text;
 }
 
+function fromCustomer(uid: string, row: any, email = ""): CustomerProfile {
+  return { uid, name: row.name || "", email: row.email || email, phone: row.phone || "", address: row.address || "", createdAt: row.created_at || stamp(), updatedAt: row.updated_at || stamp() };
+}
+
 async function authorizedAdmin() {
   const fb = await firebaseClient();
   await fb.auth.authStateReady?.();
@@ -172,6 +177,8 @@ export const api = {
 
   createOrder: async (input: CheckoutInput): Promise<CreatedOrder> => {
     const fb = await firebaseClient();
+    await fb.auth.authStateReady?.();
+    const user = fb.auth.currentUser;
     const settingsRef = fb.doc(fb.db, "store_settings", SETTINGS_ID);
     const wanted = new Map<string, number>();
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 30) fail("too_many_items");
@@ -211,6 +218,7 @@ export const api = {
       transaction.set(fb.doc(fb.db, "store_orders", id), {
         id,
         ...customer,
+        ...(user ? { customer_uid: user.uid } : {}),
         product_requests: [...wanted].map(([productId, qty]) => ({ id: productId, qty })),
         order_number: number,
         status: "new",
@@ -220,6 +228,69 @@ export const api = {
       });
     });
     return { orderNumber: number, subtotal, deliveryFee: fee, total: subtotal + fee };
+  },
+
+  customerSession: async (): Promise<CustomerProfile | null> => {
+    const fb = await firebaseClient();
+    await fb.auth.authStateReady?.();
+    const user = fb.auth.currentUser;
+    if (!user) return null;
+    const snapshot = await fb.getDoc(fb.doc(fb.db, "customers", user.uid));
+    return snapshot.exists() ? fromCustomer(user.uid, snapshot.data(), user.email || "") : fromCustomer(user.uid, { name: user.displayName, email: user.email });
+  },
+
+  registerCustomer: async (input: { name: string; email: string; password: string; phone: string; address: string }): Promise<CustomerProfile> => {
+    const fb = await firebaseClient();
+    const name = validateText(input.name, 2, 60);
+    const email = input.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("auth/invalid-email");
+    if (input.password.length < 8 || input.password.length > 128) fail("auth/weak-password");
+    const phone = normalizePhone(input.phone);
+    const address = validateText(input.address, 8, 300);
+    const credential = await fb.createUserWithEmailAndPassword(fb.auth, email, input.password);
+    try {
+      await fb.updateProfile(credential.user, { displayName: name });
+      const time = stamp();
+      const row = { uid: credential.user.uid, name, email, phone, address, created_at: time, updated_at: time };
+      await fb.setDoc(fb.doc(fb.db, "customers", credential.user.uid), row);
+      return fromCustomer(credential.user.uid, row);
+    } catch (error) {
+      await fb.deleteUser(credential.user).catch(() => undefined);
+      throw error;
+    }
+  },
+
+  loginCustomer: async (email: string, password: string): Promise<CustomerProfile> => {
+    const fb = await firebaseClient();
+    const credential = await fb.signInWithEmailAndPassword(fb.auth, email.trim().toLowerCase(), password);
+    const snapshot = await fb.getDoc(fb.doc(fb.db, "customers", credential.user.uid));
+    if (!snapshot.exists()) {
+      await fb.signOut(fb.auth);
+      fail("customer_profile_missing", 403);
+    }
+    return fromCustomer(credential.user.uid, snapshot.data(), credential.user.email || "");
+  },
+
+  updateCustomer: async (input: { name: string; phone: string; address: string }): Promise<CustomerProfile> => {
+    const fb = await firebaseClient();
+    await fb.auth.authStateReady?.();
+    const user = fb.auth.currentUser;
+    if (!user) fail("unauthorized", 401);
+    const ref = fb.doc(fb.db, "customers", user.uid);
+    const snapshot = await fb.getDoc(ref);
+    if (!snapshot.exists()) fail("customer_profile_missing", 403);
+    const row = { name: validateText(input.name, 2, 60), phone: normalizePhone(input.phone), address: validateText(input.address, 8, 300), updated_at: stamp() };
+    await fb.updateDoc(ref, row);
+    return fromCustomer(user.uid, { ...snapshot.data(), ...row }, user.email || "");
+  },
+
+  customerOrders: async () => {
+    const fb = await firebaseClient();
+    await fb.auth.authStateReady?.();
+    const user = fb.auth.currentUser;
+    if (!user) fail("unauthorized", 401);
+    const snapshot = await fb.getDocs(fb.query(fb.collection(fb.db, "store_orders"), fb.where("customer_uid", "==", user.uid), fb.limit(50)));
+    return snapshot.docs.map((item: any) => ({ id: item.id, ...item.data() })).sort((a: any, b: any) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   },
 
   adminStatus: async () => {

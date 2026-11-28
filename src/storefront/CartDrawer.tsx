@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag, Trash2, Truck, X } 
 import { api, imageUrl } from "../lib/api";
 import { errorText } from "../lib/errors";
 import { money } from "../lib/format";
-import type { CartLine, CreatedOrder, StoreSettings } from "../lib/types";
+import type { CartLine, CreatedOrder, CustomerProfile, StoreSettings } from "../lib/types";
 
 type Props = {
   open: boolean;
@@ -13,13 +13,14 @@ type Props = {
   onQty: (id: string, qty: number) => void;
   onRemove: (id: string) => void;
   onOrdered: (order: CreatedOrder) => void;
+  customer: CustomerProfile | null;
 };
 
 type Step = "cart" | "form" | "done";
 
 const MAX_QTY = 20;
 
-export default function CartDrawer({ open, settings, cart, onClose, onQty, onRemove, onOrdered }: Props) {
+export default function CartDrawer({ open, settings, cart, onClose, onQty, onRemove, onOrdered, customer }: Props) {
   const [step, setStep] = useState<Step>("cart");
   const [created, setCreated] = useState<CreatedOrder | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,8 +36,9 @@ export default function CartDrawer({ open, settings, cart, onClose, onQty, onRem
       setStep("cart");
       setCreated(null);
       setFormError(null);
+      if (customer) { setCustomerName(customer.name); setPhone(customer.phone); setAddress(customer.address); }
     }
-  }, [open]);
+  }, [open, customer]);
 
   useEffect(() => {
     if (!open) return;

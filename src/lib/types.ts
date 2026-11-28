@@ -80,6 +80,16 @@ export type CheckoutInput = {
   items: { id: string; qty: number }[];
 };
 
+export type CustomerProfile = {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type ProductInput = {
   name: string;
   description: string;
