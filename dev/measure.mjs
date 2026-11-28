@@ -1,0 +1,33 @@
+import { spawn } from "node:child_process";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const PORT = 9335;
+const profile = await mkdtemp(join(tmpdir(), "misk-m-"));
+const chrome = spawn(CHROME, ["--headless=new","--disable-gpu","--no-first-run",`--remote-debugging-port=${PORT}`,`--user-data-dir=${profile}`,"about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let wsUrl = "";
+for (let i = 0; i < 60; i += 1) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json()).webSocketDebuggerUrl; break; } catch { await sleep(250); } }
+const ws = new WebSocket(wsUrl);
+await new Promise((res, rej) => { ws.addEventListener("open", res, { once: true }); ws.addEventListener("error", rej, { once: true }); });
+let nextId = 1; const pending = new Map();
+ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); } });
+const send = (method, params = {}, sid) => { const id = nextId++; const payload = { id, method, params }; if (sid) payload.sessionId = sid; ws.send(JSON.stringify(payload)); return new Promise((resolve, reject) => pending.set(id, { resolve, reject })); };
+const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+const call = (m, p) => send(m, p, sessionId);
+await call("Page.enable");
+await call("Runtime.enable");
+await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await call("Page.navigate", { url: "http://127.0.0.1:5173/" });
+await sleep(3500);
+const res = await call("Runtime.evaluate", { expression: `(() => {
+  const art = document.querySelector('.hero-art');
+  const mono = document.querySelector('.hero-mono span');
+  const grid = document.querySelector('.hero-grid');
+  const r = (el) => { const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { rect: { w: b.width, h: b.height, x: b.x, y: b.y }, display: cs.display, maxWidth: cs.maxWidth, aspect: cs.aspectRatio, position: cs.position, gridCol: cs.gridColumn, justifySelf: cs.justifySelf, alignSelf: cs.alignSelf }; };
+  return JSON.stringify({ vw: innerWidth, grid: r(grid), art: r(art), mono: r(mono), fontSize: getComputedStyle(mono).fontSize }, null, 2);
+})()`, returnByValue: true });
+console.log(res.result.value);
+ws.close(); chrome.kill();

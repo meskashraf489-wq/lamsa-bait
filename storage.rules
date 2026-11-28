@@ -1,0 +1,9 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Images are served and uploaded through signed URLs issued by the Function.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

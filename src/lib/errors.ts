@@ -1,0 +1,36 @@
+import { ApiError } from "./api";
+
+const messages: Record<string, string> = {
+  network: "مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني.",
+  unauthorized: "الجلسة انتهت. سجّل الدخول تاني.",
+  invalid_credentials: "اسم المستخدم أو كلمة المرور غلط.",
+  already_initialized: "الحساب متسجل بالفعل. سجّل الدخول.",
+  store_closed: "المتجر مقفول حاليًا ومش بيستقبل طلبات. جرب بعدين.",
+  invalid_input: "في بيانات ناقصة أو غير صحيحة. راجع الحقول وجرب تاني.",
+  invalid_phone: "رقم الموبايل غير صحيح. اكتب رقم مصري زي 01012345678.",
+  invalid_upload: "الصورة غير صالحة أو حجمها كبير. جرب صورة تانية.",
+  upload_pending: "الصورة لسه متسجلتش. جرب ترفعها تاني.",
+  upload_failed: "فشل رفع الصورة. جرب تاني.",
+  payload_too_large: "البيانات أكبر من المسموح.",
+  database_unavailable: "السيرفر مش متاح حاليًا. جرب بعد شوية.",
+  not_found: "الحاجة دي مش موجودة.",
+  write_conflict: "حصل تعارض في الحفظ. حدّث الصفحة وجرب تاني.",
+  product_unavailable: "في منتج في السلة مش متاح حاليًا. حدّث السلة.",
+  stock_unavailable: "الكمية المطلوبة لم تعد متاحة. راجع سلتك وجرب تاني.",
+  invalid_status: "حالة الطلب غير صحيحة.",
+  invalid_size: "حجم الصورة غير مقبول.",
+  too_many_items: "عدد المنتجات في الطلب كبير جدًا.",
+  server_error: "حصل خطأ غير متوقع. جرب تاني.",
+};
+
+export function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    return messages[error.code] ?? messages.server_error;
+  }
+  if (error instanceof TypeError) return messages.network;
+  return messages.server_error;
+}
+
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}

@@ -1,0 +1,1 @@
+{"version":1,"name":"مسك","design":{"version":1,"pages":[{"path":"/","title":"المتجر","width":1440,"height":2400},{"path":"/","title":"لوحة التحكم","width":1440,"height":1200,"hash":"#/admin"}],"capabilities":["appearance","radius","spacing","typography","motion"]}}
