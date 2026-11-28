@@ -1,6 +1,7 @@
-import { ApiError, api } from "./api";
+import { api } from "./api";
+import { ApiError } from "./api-error";
 
-const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 360 * 1024;
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
 export async function compressImage(file: File): Promise<Blob> {
@@ -34,7 +35,7 @@ export async function compressImage(file: File): Promise<Blob> {
 
   let quality = 0.84;
   let blob = await toJpeg(canvas, quality);
-  while (blob.size > MAX_UPLOAD_BYTES && quality > 0.42) {
+  while (blob.size > MAX_UPLOAD_BYTES && quality > 0.24) {
     quality -= 0.12;
     blob = await toJpeg(canvas, quality);
   }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Lock, Store } from "lucide-react";
+import { Loader2, Store } from "lucide-react";
 import { api, getToken, setToken } from "../lib/api";
 import { errorText, isUnauthorized } from "../lib/errors";
 import AdminDashboard from "./Dashboard";
@@ -99,7 +99,7 @@ export default function AdminApp() {
   if (phase === "auth") {
     return (
       <AuthScreen
-        mode={initialized ? "login" : "setup"}
+        mode="login"
         storeName={storeName}
         onAuthed={handleAuthed}
       />
@@ -131,7 +131,6 @@ function AuthScreen({
 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,24 +138,14 @@ function AuthScreen({
     event.preventDefault();
     if (busy) return;
     setError(null);
-    if (username.trim().length < 3) {
-      setError("اسم المستخدم 3 حروف على الأقل.");
-      return;
-    }
+    if (!username.includes("@")) { setError("اكتب البريد الإلكتروني المسجل للمدير."); return; }
     if (password.length < 8) {
       setError("كلمة المرور 8 حروف أو أرقام على الأقل.");
       return;
     }
-    if (mode === "setup" && password !== confirm) {
-      setError("كلمتا المرور مش متطابقتين.");
-      return;
-    }
     setBusy(true);
     try {
-      const result =
-        mode === "setup"
-          ? await api.setup(username.trim(), password)
-          : await api.login(username.trim(), password);
+      const result = await api.login(username.trim(), password);
       onAuthed(result.token);
     } catch (submitError) {
       setError(errorText(submitError));
@@ -169,23 +158,20 @@ function AuthScreen({
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
         <Brand name={storeName} />
-        <h1>{mode === "setup" ? "إعداد لوحة التحكم" : "دخول لوحة التحكم"}</h1>
-        <p className="sub">
-          {mode === "setup"
-            ? "اختار بيانات الدخول بتاعتك أنت بس. هتستخدمها تدير المنتجات والطلبات."
-            : "ادخل ببيانات المدير اللي سجلتها."}
-        </p>
+        <h1>دخول لوحة التحكم</h1>
+        <p className="sub">ادخل بالبريد وكلمة المرور المسجلين لحساب المدير.</p>
 
         <div className="field">
-          <label htmlFor="admin-user">اسم المستخدم</label>
+          <label htmlFor="admin-user">البريد الإلكتروني</label>
           <input
             id="admin-user"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
+            type="email"
             autoComplete="username"
             dir="ltr"
             style={{ textAlign: "right" }}
-            placeholder="مثال: misk_admin"
+            placeholder="name@example.com"
             required
           />
         </div>
@@ -196,36 +182,15 @@ function AuthScreen({
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            autoComplete={mode === "setup" ? "new-password" : "current-password"}
+            autoComplete="current-password"
             placeholder="••••••••"
             required
           />
         </div>
-        {mode === "setup" && (
-          <div className="field">
-            <label htmlFor="admin-confirm">تأكيد كلمة المرور</label>
-            <input
-              id="admin-confirm"
-              type="password"
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-              autoComplete="new-password"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-        )}
-
         {error && <div className="form-error">{error}</div>}
-        {mode === "setup" && (
-          <div className="form-note">
-            <Lock size={13} style={{ display: "inline", verticalAlign: "-2px" }} /> اختار كلمة مرور قوية
-            ومتشاركهاش مع حد — لو نسيتها هتحتاج إعادة ضبط من مسؤول الموقع.
-          </div>
-        )}
 
         <button className="btn btn-gold btn-block" type="submit" disabled={busy}>
-          {busy ? <Loader2 size={17} className="spin" /> : mode === "setup" ? "إنشاء الحساب" : "دخول"}
+          {busy ? <Loader2 size={17} className="spin" /> : "دخول"}
         </button>
         <a className="btn btn-ghost btn-block" href="#/">
           <Store size={16} /> رجوع للمتجر

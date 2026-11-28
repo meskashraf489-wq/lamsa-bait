@@ -1,74 +1,31 @@
-# Qoder Sites React starter
+# مسك | متجر إلكتروني
 
-## Firebase deployment
+متجر عربي متصل بـ Firebase Authentication وCloud Firestore، مع لوحة إدارة للمنتجات والطلبات والمخزون والمصروفات.
 
-This project is prepared for Firebase Hosting, Cloud Functions, Cloud Firestore, and Cloud Storage. The public storefront calls the `api` Cloud Function; Firestore and Storage client access is denied by the checked-in rules. Product uploads also pass through the authenticated Function.
+## تشغيل مجاني
 
-The Firebase project configured for this store is `misk-bea95`. Create a **Standard Cloud Firestore database** and a default Storage bucket in the same European location before deploying. The Function and Hosting rewrite use `europe-west1`.
+- الواجهة تطبيق ثابت يمكن استضافته على GitHub Pages مجانًا.
+- قاعدة البيانات وتسجيل دخول المدير على Firebase Spark. لا توجد Cloud Functions أو Cloud Storage.
+- صور المنتجات تُضغط إلى JPEG وتُحفظ داخل مستند المنتج؛ احرص أن تظل الصور صغيرة لتبقى المستندات ضمن حد Firestore.
+- حدود Firebase المجانية تنطبق، ولا يتم تفعيل الفوترة تلقائيًا.
 
-Firebase Cloud Functions and Cloud Storage require the Firebase **Blaze** plan. Blaze is pay-as-you-go; the no-cost quotas still apply, but usage beyond them can be billed. Do not enable billing until you are comfortable with that. The current Firebase project is on Spark, so Functions and product-image uploads cannot be deployed until billing is enabled.
+## إعداد Firebase لأول مرة
 
-For GitHub Actions deployment, add repository secrets named `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT`. Keep the service-account JSON only in GitHub Secrets; never commit it or send it in chat. Pushes to `main` then build the storefront and deploy Hosting, Functions, Firestore rules/indexes, and Storage rules.
+1. من Firebase Console في Chrome افتح المشروع `misk-bea95` وأنشئ تطبيق Web باسم `Misk Store`.
+2. فعّل Firestore Database وابدأ بوضع الإنتاج، ثم انشر القواعد الموجودة في `firestore.rules` من صفحة Rules.
+3. فعّل Email/Password من Authentication، وأنشئ مستخدم المدير.
+4. انسخ UID للمستخدم وأنشئ مستندًا في مجموعة `admin_users` باسم UID نفسه. اترك محتواه فارغًا. أنشئ المستند من Console فقط.
+5. أضف إعدادات تطبيق الويب إلى بيئة البناء: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`.
+6. عند إعداد GitHub Pages، أضف نطاق الموقع إلى Authorized domains في Firebase Authentication.
 
-A React, TypeScript, Vite and Tailwind frontend with a bundled Shadcn component catalog. Vite produces static files in `dist/`. Server behavior belongs in the optional Qoder Sites Function, not a Node or framework server.
+لا تضع كلمة مرور المدير أو مفاتيح حسابات الخدمة في GitHub. Firebase Web API key معرف عميل عام؛ حماية البيانات تأتي من قواعد Firestore.
 
-## Develop
-
-Use a Node version accepted by `package.json` (`^22.13.0 || >=24.0.0`). Select an installed compatible runtime and keep it selected for installation, development and build:
+## محليًا
 
 ```sh
 npm ci
+Copy-Item .env.example .env
 npm run dev
 ```
 
-Use the loopback URL printed by Vite. Edit `src/App.tsx`, `src/globals.css` and the title/description in `index.html`. Replace the sample page with the requested product before presenting a first meaningful preview. Import existing UI primitives from `@/components/ui/<component>` and compose them for the site's design. The neutral starter theme is a starting point, not the finished visual direction.
-
-For production output:
-
-```sh
-npm run build
-npm run preview
-```
-
-The build fixes `NODE_ENV=production` before loading Vite, independently of the terminal environment. It checks the frontend and bundled component types and emits `dist/index.html` and assets. `npm run preview` serves this output locally. Reuse passing checks while source is unchanged; no additional unit-test suite or browser QA is required by the template.
-
-## Optional Function
-
-The default page is entirely static and does not call a Function. For server behavior, adapt the public, credential-free example in `functions/handler.ts`. `functions/index.ts` is the Deno deployment entry point. Check `deno --version` before using a separate terminal for:
-
-```sh
-npm run check:function
-npm run dev:function
-```
-
-If Deno is unavailable, the static frontend can still build and run. Keep Function validation pending until Deno or an equivalent existing Function checker is available; `npm run build` checks the frontend only. Local proxy requests also need a running compatible Function server.
-
-The local service binds to `127.0.0.1:8000`; Vite development and built preview proxy `/functions/v1/app` to it, preserving the path. Probe with an available HTTP tool or Node `fetch`; with `curl` installed, for example:
-
-```sh
-curl --fail 'http://127.0.0.1:5173/functions/v1/app?name=Visitor'
-```
-
-Use Vite's actual port if it differs. The same frontend request after deployment is routed by Qoder Sites. Local proxy configuration is not production routing. Keep local-only servers and fixtures in `dev/`, outside both publication directories. The included Function has no dependencies; add self-contained runtime imports as required. Frontend npm dependencies are not automatically installed in Functions.
-
-## Publish with Qoder Sites
-
-Open a local conversation in this project and follow the `sites-hosting` skill. Workspace registration is optional. Use the directory returned by `get_context` with:
-
-- `webDirectory: "dist"` after the build.
-- `spa: false` for the default single page; use `true` when adding client-side deep routes that need fallback.
-- `functionDirectory: "functions"` only if the application uses the Function. Omit it for static-only delivery.
-
-The Sites tools prepare artifacts and generate the publication descriptor; publish completed hosted work by default, unless the user explicitly requests a preview first or defers publication. Do not upload the project root, `node_modules`, `dev`, or source as the web artifact. A successful build or release does not prove an external integration works.
-
-For a new database-backed React page, follow the installed `sites-building` Skill's `references/function-backend.md`. Its assembled `assets/function-backend/` example includes `Notes.tsx`, Function routes and a schema using the platform's private database credentials. For a runnable records-and-attachments workbench, use that Skill's `references/records-example.md`; its setup command assembles a new project from this starter and keeps local fixtures outside deployment outputs. Preserve and adapt its application identity and ownership checks before exposing private records. `references/database.md`, `assets/database-react/App.tsx` and `assets/database-function/` are for existing legacy allocations only. These optional assets stay in the Skill rather than being copied into every static project.
-
-For database or Storage, follow the corresponding `sites-building` references and `sites-management` capability workflow. For AI, follow `sites-build-agent-app` and keep Cloud Agents access in the Function. Application credentials belong in server-side Sites Settings; frontend environment variables are public. This starter does not implement visitor login, database permissions, Cloud resource coordination or QCA sessions; add those only for the requested feature using the existing skills.
-
-See `PROVENANCE.md` and `vendor/` for source attribution and the preserved stylesheet license.
-
-After copying the starter, rename `gitignore.template` to `.gitignore` before installing dependencies. This keeps the file available in npm and bundled CLI resources.
-
-## Design workbench
-
-On Desktop, call `open_design_workbench` with the project name and design registration (pages and implemented Nudge capabilities). The tool creates the single `.站点名称.qoder.site` entry; update it through `update_design_workbench`. The starter deliberately contains no fixed-name project entry. Components consume `--site-*` variables defined in the existing application stylesheet. The workbench only previews temporary overrides and attaches requested changes to chat. The Agent implements changes and prepares publication artifacts before reporting completion; no dedicated theme file is required.
+املأ إعدادات تطبيق Firebase في `.env` لتجربة الاتصال بقاعدة البيانات.

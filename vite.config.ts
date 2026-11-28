@@ -8,6 +8,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  base: process.env.GITHUB_PAGES === "true" ? "/lamsa-bait/" : "/",
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   server: { host: "127.0.0.1", proxy },
