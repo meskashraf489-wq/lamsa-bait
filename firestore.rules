@@ -19,7 +19,7 @@ service cloud.firestore {
 
     match /store_products/{productId} {
       allow get: if isAdmin() || resource.data.is_active == true;
-      allow list: if isAdmin() || (resource.data.is_active == true && request.query.limit <= 300);
+      allow list: if isAdmin() || (resource.data.is_active == true && request.query.limit != null && request.query.limit <= 300);
       allow create, update, delete: if isAdmin();
     }
 
